@@ -35,6 +35,8 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest",
+    "pytest-cov",
+    "pytest-mock",
     "build",
     "twine",
     "ruff",
@@ -54,6 +56,9 @@ path = "dataset/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["dataset"]
+
+[tool.coverage.run]
+branch = true
 
 [tool.ruff]
 target-version = "py310"

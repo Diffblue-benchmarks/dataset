@@ -18,6 +18,8 @@ __pycache__/
 
 env3/*
 env/*
+.venv/
+venv/
 Test.yaml
 Freezefile.yaml
 :memory:
