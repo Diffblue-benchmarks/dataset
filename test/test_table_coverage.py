@@ -715,6 +715,53 @@ def test_drop_column_sqlite_raises(db):
         t.drop_column("b")
 
 
+def test_drop_column_no_engine(db):
+    """Raises RuntimeError when engine is None (line 629)."""
+    t = db["drop_col_no_eng"]
+    t.insert({"a": 1, "b": 2})
+    db.engine = None
+    with pytest.raises(RuntimeError, match="Cannot drop columns when no engine is available"):
+        t.drop_column("b")
+
+
+def test_drop_column_nonexistent_column_returns_early(db, mocker):
+    """When column does not exist, drop_column logs and returns without error (lines 632-636)."""
+    t = db["drop_col_ne"]
+    t.insert({"a": 1})
+    mocker.patch.object(db.engine.dialect, "name", new="postgresql")
+    # "z" column doesn't exist — should return silently
+    t.drop_column("z")
+
+
+def test_drop_column_table_not_exists_returns_early(db, mocker):
+    """When table does not exist, drop_column logs and returns without error (lines 632-636)."""
+    t = db["drop_col_notbl"]
+    mocker.patch.object(db.engine.dialect, "name", new="postgresql")
+    # table doesn't exist — should return silently
+    t.drop_column("some_col")
+
+
+def test_drop_column_success(db, mocker):
+    """drop_column on non-SQLite calls op.drop_column, _reflect_table, _auto_commit (lines 638-641)."""
+    from unittest.mock import PropertyMock
+
+    t = db["drop_col_pg"]
+    t.insert({"a": 1, "b": 2})
+    assert t.has_column("b")
+
+    mocker.patch.object(db.engine.dialect, "name", new="postgresql")
+    mock_op = mocker.MagicMock()
+    mocker.patch.object(type(db), "op", new_callable=PropertyMock, return_value=mock_op)
+    mocker.patch.object(t, "_reflect_table")
+    mocker.patch.object(db, "_auto_commit")
+
+    t.drop_column("b")
+
+    mock_op.drop_column.assert_called_once()
+    t._reflect_table.assert_called_once()
+    db._auto_commit.assert_called_once()
+
+
 # ---------------------------------------------------------------------------
 # drop
 # ---------------------------------------------------------------------------
